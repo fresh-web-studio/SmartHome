@@ -478,7 +478,8 @@ float tempDiff15 = 0.0;  // St15 разница
 float tempDiff16 = 0.0;  // St16 разница
 float tempDiff17 = 0.0;  // St17 разница
 float tempDiffTU = 0.0;  // TU разница
- bool wifiConnected = false;
+ float wifiConnected = false;
+ bool outdoorsSupplyFound = false;
 int currentNetwork = 0;  // Текущая сеть (0, 1 или 2)
 
 // Массив WiFi сетей для перебора
@@ -2439,15 +2440,16 @@ void readTemperatureSt14()
 
 // ======================== ЧТЕНИЕ ДАТЧИКОВ Outdoors (GPIO4) ========================
 
-void readTemperatureOutdoors()
-{
-  int deviceCount = sensors1.getDeviceCount();
+ void readTemperatureOutdoors()
+ {
+   int deviceCount = sensors1.getDeviceCount();
 
-  if (deviceCount == 0)
-    return;
+   if (deviceCount == 0)
+     return;
 
-  bool supplyFound = false;
-  bool returnFound = false;
+   bool supplyFound = false;
+   bool returnFound = false;
+   outdoorsSupplyFound = false;
 
   for (int i = 0; i < deviceCount; i++)
   {
@@ -2485,9 +2487,10 @@ void readTemperatureOutdoors()
       }
       else
       {
-        tempSupplyOutdoors = temp;
-        Serial.printf("🌡️  Outdoors Подача: %.2f°C\n", temp);
-        supplyFound = true;
+         tempSupplyOutdoors = temp;
+         Serial.printf("🌡️  Outdoors Подача: %.2f°C\n", temp);
+         supplyFound = true;
+         outdoorsSupplyFound = true;
       }
     }
     else if (isReturn)
@@ -2913,7 +2916,7 @@ void sendToSprutHub()
   }
 
   // Outdoors (Ветка 1, GPIO4) — только Подача (нет Обратки)
-  if (tempSupplyOutdoors > 0.0)
+  if (outdoorsSupplyFound)
   {
     sprintf(supplyStrOutdoors, "%.2f", tempSupplyOutdoors);
     mqttClient.publish("SprutHub/Outdoors-P/DS18B20/temperature", supplyStrOutdoors, true);
